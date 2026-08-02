@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QuickSale · Seller Dashboard (Full)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+  </script>
+  <style>
+    /* ── reset & base ── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html,
+    body,
+    #root {
+      min-height: 100%;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #f8fafc;
+      color: #0b1a2a;
+      line-height: 1.5;
+    }
+    .scrollbar-none::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-none {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* ── colors ── */
+    .bg-primary {
+      background: #0f4c5c;
+    }
+    .bg-primary\/5 {
+      background: rgba(15, 76, 92, 0.05);
+    }
+    .bg-primary\/10 {
+      background: rgba(15, 76, 92, 0.10);
+    }
+    .text-primary {
+      color: #0f4c5c;
+    }
+    .border-primary {
+      border-color: #0f4c5c;
+    }
+    .hover\:bg-primary\/10:hover {
+      background: rgba(15, 76, 92, 0.10);
+    }
+    .hover\:bg-primary-dark:hover {
+      background: #0b3d4a;
+    }
+    .shadow-card {
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 4px rgba(0, 0, 0, 0.02);
+    }
+    .shadow-hover {
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.02);
+    }
+    .transition-all {
+      transition: all 0.2s ease;
+    }
+    .rounded-2xl {
+      border-radius: 16px;
+    }
+    .rounded-xl {
+      border-radius: 12px;
+    }
+    .rounded-lg {
+      border-radius: 8px;
+    }
+
+    /* ── badges ── */
+    .badge-pending {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+    .badge-accepted {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+    .badge-preparing {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+    }
+    .badge-shipped {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+    .badge-delivered {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #34d399;
+    }
+    .badge-declined {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .badge-payment-sent {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+    .badge-payment-received {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .badge-vip {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+    .badge-blacklist {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    /* ── nav ── */
+    .nav-active {
+      background: rgba(15, 76, 92, 0.08);
+      color: #0f4c5c;
+      font-weight: 600;
+    }
+    .nav-active .nav-icon {
+      color: #0f4c5c;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      color: #475569;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+    .nav-item:hover {
+      background: rgba(15, 76, 92, 0.06);
+      color: #0f4c5c;
+    }
+    .nav-item .nav-icon {
+      font-size: 1.15rem;
+      width: 1.5rem;
+      text-align: center;
+      flex-shrink: 0;
+      color: #94a3b8;
+    }
+
+    /* ── tables ── */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+      color: #475569;
+      border-bottom: 1px solid #e9edf2;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #f1f4f8;
+      vertical-align: middle;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tr:hover td {
+      background: #fafcff;
+    }
+
+    /* ── buttons ── */
+    .btn-primary {
+      background: #0f4c5c;
+      color: #fff;
+      padding: 0.5rem 1.2rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary:hover {
+      background: #0b3d4a;
+      box-shadow: 0 4px 12px rgba(15, 76, 92, 0.25);
+    }
+    .btn-outline {
+      background: transparent;
+      color: #0f4c5c;
+      padding: 0.5rem 1.2rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      border: 1px solid #d0d8e0;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-outline:hover {
+      background: rgba(15, 76, 92, 0.06);
+      border-color: #0f4c5c;
+    }
+    .btn-success {
+      background: #059669;
+      color: #fff;
+      padding: 0.4rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.75rem;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-success:hover {
+      background: #047857;
+    }
+    .btn-danger {
+      background: #dc2626;
+      color: #fff;
+      padding: 0.4rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.75rem;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
+    .btn-sm {
+      padding: 0.25rem 0.75rem;
+      font-size: 0.7rem;
+      border-radius: 6px;
+    }
+    .btn-ghost {
+      background: transparent;
+      border: none;
+      color: #0f4c5c;
+      font-weight: 500;
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+    }
+    .btn-ghost:hover {
+      background: rgba(15, 76, 92, 0.06);
+    }
+
+    /* ── cards ── */
+    .stat-card {
+      background: #fff;
+      border: 1px solid #edf2f7;
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      transition: all 0.2s;
+    }
+    .stat-card:hover {
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.04);
+      border-color: #dce3ec;
+    }
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+    }
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #0b1a2a;
+      margin-top: 0.2rem;
+    }
+    .stat-change {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: #059669;
+      background: #ecfdf5;
+      padding: 0.1rem 0.5rem;
+      border-radius: 9999px;
+      display: inline-block;
+      margin-top: 0.3rem;
+    }
+    .stat-change.negative {
+      color: #dc2626;
+      background: #fef2f2;
+    }
+
+    /* ── modal ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-content {
+      background: #fff;
+      border-radius: 20px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.5rem 2rem 2rem;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.15);
+      animation: modalIn 0.2s ease;
+    }
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: scale(0.97) translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1.5rem;
+      font-size: 1.5rem;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #94a3b8;
+      transition: color 0.15s;
+    }
+    .modal-close:hover {
+      color: #0b1a2a;
+    }
+
+    /* ── timeline ── */
+    .timeline-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      border: 2px solid #e9edf2;
+      background: #fff;
+    }
+    .timeline-dot.active {
+      border-color: #0f4c5c;
+      background: #0f4c5c;
+    }
+    .timeline-dot.completed {
+      border-color: #059669;
+      background: #059669;
+    }
+
+    /* ── notifications ── */
+    .notif-dot {
+      width: 8px;
+      height: 8px;
+      background: #dc2626;
+      border-radius: 9999px;
+      display: inline-block;
+    }
+
+    /* ── toggle switch ── */
+    .toggle {
+      width: 36px;
+      height: 20px;
+      background: #d1d5db;
+      border-radius: 9999px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .toggle.active {
+      background: #0f4c5c;
+    }
+    .toggle::after {
+      content: '';
+      width: 16px;
+      height: 16px;
+      background: white;
+      border-radius: 9999px;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s;
+    }
+    .toggle.active::after {
+      transform: translateX(16px);
+    }
+
+    /* ── mobile ── */
+    @media (max-width: 768px) {
+      .stat-value {
+        font-size: 1.4rem;
+      }
+      .modal-content {
+        padding: 1.25rem;
+      }
+      .nav-item {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18",
+        "react-dom/client": "https://esm.sh/react-dom@18/client"
+      }
+    }
+  </script>
+  <script type="module">
+    import React, { useState, useEffect, useMemo, useRef } from 'react';
+    import ReactDOM from 'react-dom/client';
+
+    const { createElement: h, Fragment } = React;
+
+    // ─── mock data ──────────────────────────────────────────────────────────
+    const ORDERS = [
+      { id: 'QK-1001', product: 'Linen Wrap Dress — Terracotta', buyer: 'Emma R.', amount: 128, status: 'pending', payment: 'sent', placed: '2026-08-01T10:23:00', items: 1, size: 'M', shipping: 'Express', tracking: null },
+      { id: 'QK-1002', product: 'Studio Monitor Headphones M-2', buyer: 'James K.', amount: 249, status: 'accepted', payment: 'received', placed: '2026-07-31T14:17:00', items: 1, size: null, shipping: 'Global', tracking: 'DHL-8823' },
+      { id: 'QK-1003', product: 'Hand-Thrown Speckle Mug Set (2)', buyer: 'Sophia L.', amount: 46, status: 'preparing', payment: 'received', placed: '2026-07-30T09:05:00', items: 1, size: null, shipping: 'Standard', tracking: null },
+      { id: 'QK-1004', product: 'Botanical Archive Print No.14', buyer: 'Michael T.', amount: 68, status: 'shipped', payment: 'received', placed: '2026-07-29T16:40:00', items: 1, size: null, shipping: 'Global', tracking: 'FedEx-9912' },
+      { id: 'QK-1005', product: 'Ceramide Serum Refill 50ml', buyer: 'Aisha N.', amount: 38, status: 'delivered', payment: 'received', placed: '2026-07-28T11:12:00', items: 2, size: null, shipping: 'Express', tracking: 'DHL-4456' },
+      { id: 'QK-1006', product: 'Modular Desk Organizer — Ash', buyer: 'David W.', amount: 89, status: 'declined', payment: 'sent', placed: '2026-07-28T08:30:00', items: 1, size: null, shipping: 'Standard', tracking: null },
+      { id: 'QK-1007', product: 'Wool-Blend Cropped Jacket', buyer: 'Clara M.', amount: 198, status: 'pending', payment: 'sent', placed: '2026-07-27T13:55:00', items: 1, size: 'L', shipping: 'Express', tracking: null },
+      { id: 'QK-1008', product: 'Portable Cassette Player — Mint', buyer: 'Liam P.', amount: 129, status: 'accepted', payment: 'received', placed: '2026-07-26T20:10:00', items: 1, size: null, shipping: 'Global', tracking: 'UPS-3341' },
+      { id: 'QK-1009', product: 'Indigo Dyed Tote Bag', buyer: 'Nina S.', amount: 42, status: 'shipped', payment: 'received', placed: '2026-07-25T12:05:00', items: 2, size: null, shipping: 'Standard', tracking: 'USPS-7723' },
+      { id: 'QK-1010', product: 'Cloud Cream Moisturizer', buyer: 'Omar H.', amount: 48, status: 'delivered', payment: 'received', placed: '2026-07-24T09:30:00', items: 1, size: null, shipping: 'Express', tracking: 'DHL-9987' },
+    ];
+
+    const PRODUCTS = [
+      { id: 'p1', name: 'Linen Wrap Dress', price: 128, stock: 7, status: 'Active', category: 'Fashion', sales: 34, image: '👗' },
+      { id: 'p2', name: 'Wool-Blend Cropped Jacket', price: 198, stock: 5, status: 'Active', category: 'Fashion', sales: 12, image: '🧥' },
+      { id: 'p3', name: 'Indigo Dyed Tote Bag', price: 42, stock: 18, status: 'Active', category: 'Accessories', sales: 56, image: '👜' },
+      { id: 'p4', name: 'Silk Scarf — Topographic', price: 88, stock: 13, status: 'Draft', category: 'Accessories', sales: 0, image: '🧣' },
+      { id: 'p5', name: 'Ceramic Vase — Bone', price: 78, stock: 6, status: 'Active', category: 'Home', sales: 21, image: '🏺' },
+    ];
+
+    const PAYOUTS = [
+      { id: 'PO-001', amount: 342.50, date: '2026-07-15', method: 'Bank Transfer (GTBank)', status: 'Completed' },
+      { id: 'PO-002', amount: 128.00, date: '2026-07-08', method: 'Paystack', status: 'Completed' },
+      { id: 'PO-003', amount: 89.00, date: '2026-07-01', method: 'Flutterwave', status: 'Processing' },
+      { id: 'PO-004', amount: 214.00, date: '2026-06-24', method: 'Bank Transfer (GTBank)', status: 'Completed' },
+      { id: 'PO-005', amount: 46.00, date: '2026-06-17', method: 'PayPal', status: 'Completed' },
+    ];
+
+    const REVIEWS = [
+      { id: 'r1', buyer: 'Sophia L.', rating: 5, comment: 'Absolutely love the quality. The AI size predictor was spot on.', date: '2026-07-20', product: 'Linen Wrap Dress' },
+      { id: 'r2', buyer: 'Michael T.', rating: 4, comment: 'Beautiful print, packed with care. Slightly slow shipping.', date: '2026-07-18', product: 'Botanical Archive Print' },
+      { id: 'r3', buyer: 'Aisha N.', rating: 5, comment: 'Best serum I have ever used. Will buy again!', date: '2026-07-15', product: 'Ceramide Serum Refill' },
+    ];
+
+    const MESSAGES = [
+      { id: 'm1', from: 'Emma R.', subject: 'Order QK-1001 — Shipping update?', preview: 'Hi, I just wanted to check when my linen dress will ship...', date: '2026-08-01T11:00:00', read: false },
+      { id: 'm2', from: 'Clara M.', subject: 'QK-1007 — Jacket size', preview: 'I usually wear M, but the AI recommended L. Is that correct?', date: '2026-07-28T09:15:00', read: true },
+      { id: 'm3', from: 'James K.', subject: 'Headphones tracking', preview: 'Thanks for the quick acceptance! Any tracking number yet?', date: '2026-07-31T16:00:00', read: false },
+    ];
+
+    const CUSTOMERS = [
+      { id: 'c1', name: 'Emma R.', orders: 3, totalSpent: 186, lastOrder: '2026-08-01', vip: true, blacklisted: false },
+      { id: 'c2', name: 'Sophia L.', orders: 5, totalSpent: 312, lastOrder: '2026-07-30', vip: true, blacklisted: false },
+      { id: 'c3', name: 'James K.', orders: 1, totalSpent: 249, lastOrder: '2026-07-31', vip: false, blacklisted: false },
+      { id: 'c4', name: 'Michael T.', orders: 2, totalSpent: 136, lastOrder: '2026-07-29', vip: false, blacklisted: false },
+      { id: 'c5', name: 'Aisha N.', orders: 4, totalSpent: 152, lastOrder: '2026-07-28', vip: true, blacklisted: false },
+      { id: 'c6', name: 'David W.', orders: 1, totalSpent: 89, lastOrder: '2026-07-28', vip: false, blacklisted: false },
+      { id: 'c7', name: 'Clara M.', orders: 1, totalSpent: 198, lastOrder: '2026-07-27', vip: false, blacklisted: false },
+    ];
+
+    const COUPONS = [
+      { id: 'cp1', code: 'SUMMER20', discount: '20%', type: 'percent', active: true, usage: 45, limit: 100 },
+      { id: 'cp2', code: 'FREESHIP', discount: 'Free Shipping', type: 'shipping', active: true, usage: 23, limit: 50 },
+      { id: 'cp3', code: 'VIP10', discount: '10%', type: 'percent', active: false, usage: 12, limit: 30 },
+    ];
+
+    const FLASH_SALES = [
+      { id: 'fs1', product: 'Ceramic Vase — Bone', discount: '25%', start: '2026-08-02T14:00', end: '2026-08-02T18:00', active: true },
+      { id: 'fs2', product: 'Linen Wrap Dress', discount: '15%', start: '2026-08-03T10:00', end: '2026-08-03T16:00', active: false },
+    ];
+
+    const SELLER = {
+      name: 'Nora',
+      storeName: 'Atelier Nora',
+      initial: 'A',
+      plan: 'Pro',
+      joined: '2025-11-12',
+      verified: true,
+      rating: 4.9,
+      totalSales: 284,
+      revenue: 4280,
+      followers: 12400,
+    };
+
+    const PLAN_FEATURES = {
+      Starter: { price: 29, orders: 50, team: 1, marketAccess: false, label: 'Starter' },
+      Pro: { price: 79, orders: 500, team: 3, marketAccess: true, label: 'Pro' },
+      Business: { price: 199, orders: 5000, team: 10, marketAccess: true, label: 'Business' },
+      Enterprise: { price: 499, orders: '∞', team: '∞', marketAccess: true, label: 'Enterprise' },
+    };
+
+    // ─── helpers ──────────────────────────────────────────────────────────
+    const formatCurrency = (v) => `$${v.toFixed(2)}`;
+    const formatDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const formatTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    const statusLabel = {
+      pending: 'Pending',
+      accepted: 'Accepted',
+      preparing: 'Preparing',
+      shipped: 'Shipped',
+      delivered: 'Delivered',
+      declined: 'Declined',
+    };
+    const statusBadge = {
+      pending: 'badge-pending',
+      accepted: 'badge-accepted',
+      preparing: 'badge-preparing',
+      shipped: 'badge-shipped',
+      delivered: 'badge-delivered',
+      declined: 'badge-declined',
+    };
+    const paymentBadge = {
+      sent: 'badge-payment-sent',
+      received: 'badge-payment-received',
+    };
+    const paymentLabel = {
+      sent: 'Payment Sent',
+      received: 'Payment Received',
+    };
+
+    // ─── main component ──────────────────────────────────────────────────
+    function SellerDashboard() {
+      // ── state ──
+      const [activeView, setActiveView] = useState('dashboard');
+      const [orders, setOrders] = useState(ORDERS);
+      const [products, setProducts] = useState(PRODUCTS);
+      const [selectedOrder, setSelectedOrder] = useState(null);
+      const [filterStatus, setFilterStatus] = useState('all');
+      const [searchTerm, setSearchTerm] = useState('');
+      const [notifications, setNotifications] = useState(MESSAGES);
+      const [showNotifDropdown, setShowNotifDropdown] = useState(false);
+      const [editingProduct, setEditingProduct] = useState(null);
+      const [showAddProduct, setShowAddProduct] = useState(false);
+      const [replyTo, setReplyTo] = useState(null);
+      const [customers, setCustomers] = useState(CUSTOMERS);
+      const [coupons, setCoupons] = useState(COUPONS);
+      const [flashSales, setFlashSales] = useState(FLASH_SALES);
+      const [marketingToggles, setMarketingToggles] = useState({
+        emailCampaigns: false,
+        facebookPixel: false,
+        tiktokPixel: false,
+        referralProgram: false,
+      });
+
+      // ── stats ──
+      const stats = useMemo(() => {
+        const total = orders.length;
+        const pending = orders.filter(o => o.status === 'pending').length;
+        const completed = orders.filter(o => o.status === 'delivered').length;
+        const revenue = orders.filter(o => o.status !== 'declined').reduce((s, o) => s + o.amount, 0);
+        const accepted = orders.filter(o => o.status === 'accepted' || o.status === 'preparing' || o.status === 'shipped').length;
+        return { total, pending, completed, revenue, accepted };
+      }, [orders]);
+
+      const unreadCount = notifications.filter(n => !n.read).length;
+
+      // ── filtered orders ──
+      const filteredOrders = useMemo(() => {
+        let list = orders;
+        if (filterStatus !== 'all') list = list.filter(o => o.status === filterStatus);
+        if (searchTerm) {
+          const s = searchTerm.toLowerCase();
+          list = list.filter(o =>
+            o.id.toLowerCase().includes(s) ||
+            o.buyer.toLowerCase().includes(s) ||
+            o.product.toLowerCase().includes(s)
+          );
+        }
+        return list;
+      }, [orders, filterStatus, searchTerm]);
+
+      // ── order actions ──
+      const acceptOrder = (id) => {
+        setOrders(prev => prev.map(o =>
+          o.id === id && o.status === 'pending' ? { ...o, status: 'accepted', payment: 'received' } : o
+        ));
+        setSelectedOrder(null);
+        addNotification(`Order ${id} accepted`);
+      };
+      const declineOrder = (id) => {
+        if (window.confirm('Decline this order? The buyer will be notified.')) {
+          setOrders(prev => prev.map(o =>
+            o.id === id && o.status === 'pending' ? { ...o, status: 'declined' } : o
+          ));
+          setSelectedOrder(null);
+          addNotification(`Order ${id} declined`);
+        }
+      };
+      const advanceStatus = (id) => {
+        const order = orders.find(o => o.id === id);
+        if (!order) return;
+        const map = { accepted: 'preparing', preparing: 'shipped', shipped: 'delivered' };
+        const next = map[order.status];
+        if (next) {
+          setOrders(prev => prev.map(o => o.id === id ? { ...o, status: next } : o));
+          setSelectedOrder(null);
+          addNotification(`Order ${id} → ${next}`);
+        }
+      };
+
+      const addNotification = (msg) => {
+        setNotifications(prev => [{ id: 'n' + Date.now(), from: 'System', subject: 'Update', preview: msg, date: new Date().toISOString(), read: false }, ...prev]);
+      };
+
+      // ── product actions ──
+      const deleteProduct = (id) => {
+        if (window.confirm('Delete this product?')) setProducts(prev => prev.filter(p => p.id !== id));
+      };
+      const saveProduct = (p) => {
+        if (p.id) {
+          setProducts(prev => prev.map(x => x.id === p.id ? p : x));
+        } else {
+          setProducts(prev => [...prev, { ...p, id: 'p' + Date.now(), sales: 0 }]);
+        }
+        setEditingProduct(null);
+        setShowAddProduct(false);
+      };
+
+      // ── customer actions ──
+      const toggleBlacklist = (id) => {
+        setCustomers(prev => prev.map(c =>
+          c.id === id ? { ...c, blacklisted: !c.blacklisted } : c
+        ));
+      };
+
+      const toggleVip = (id) => {
+        setCustomers(prev => prev.map(c =>
+          c.id === id ? { ...c, vip: !c.vip } : c
+        ));
+      };
+
+      // ── coupon actions ──
+      const toggleCoupon = (id) => {
+        setCoupons(prev => prev.map(c =>
+          c.id === id ? { ...c, active: !c.active } : c
+        ));
+      };
+
+      // ── flash sale actions ──
+      const toggleFlashSale = (id) => {
+        setFlashSales(prev => prev.map(f =>
+          f.id === id ? { ...f, active: !f.active } : f
+        ));
+      };
+
+      // ── marketing toggle ──
+      const toggleMarketing = (key) => {
+        setMarketingToggles(prev => ({ ...prev, [key]: !prev[key] }));
+      };
+
+      // ── render helpers ──
+
+      const renderSidebar = () => (
+        <aside className="w-56 shrink-0 hidden md:block">
+          <div className="sticky top-4 space-y-1">
+            <div className="flex items-center gap-2 px-3 py-2 mb-4">
+              <div className="w-8 h-8 rounded-xl bg-primary text-white grid place-items-center font-bold text-sm">Q</div>
+              <span className="font-bold text-sm tracking-tight">QuickSale</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold ml-auto">SELLER</span>
+            </div>
+            {[
+              { id: 'dashboard', icon: '📊', label: 'Dashboard' },
+              { id: 'orders', icon: '📦', label: 'Orders' },
+              { id: 'payments', icon: '💳', label: 'Payments' },
+              { id: 'products', icon: '🏷️', label: 'Products' },
+              { id: 'messages', icon: '✉️', label: 'Messages', badge: unreadCount },
+              { id: 'reviews', icon: '⭐', label: 'Reviews' },
+              { id: 'marketing', icon: '📢', label: 'Marketing' },
+              { id: 'customers', icon: '👥', label: 'Customers' },
+              { id: 'subscription', icon: '⭐', label: 'Subscription' },
+              { id: 'settings', icon: '⚙️', label: 'Settings' },
+            ].map(item => (
+              <div
+                key={item.id}
+                className={`nav-item ${activeView === item.id ? 'nav-active' : ''}`}
+                onClick={() => setActiveView(item.id)}
+              >
+                <span className="nav-icon">{item.icon}</span>
+                {item.label}
+                {item.badge > 0 && <span className="ml-auto text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full">{item.badge}</span>}
+              </div>
+            ))}
+            <div className="mt-6 pt-4 border-t border-gray-100 px-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-teal-700 to-cyan-700 text-white grid place-items-center font-bold text-xs">
+                  {SELLER.initial}
+                </div>
+                <div>
+                  <div className="text-xs font-semibold">{SELLER.storeName}</div>
+                  <div className="text-[10px] text-slate-400">Plan: {SELLER.plan}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      );
+
+      const renderStats = () => (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
+          {[
+            { label: 'Total Orders', value: stats.total, change: '+12%', negative: false },
+            { label: 'Revenue', value: formatCurrency(stats.revenue), change: '+18%', negative: false },
+            { label: 'Pending', value: stats.pending, change: stats.pending > 0 ? `${stats.pending} need action` : 'All clear', negative: stats.pending > 3 },
+            { label: 'Completed', value: stats.completed, change: `${stats.completed} delivered`, negative: false },
+          ].map((s, i) => (
+            <div key={i} className="stat-card">
+              <div className="stat-label">{s.label}</div>
+              <div className="stat-value">{s.value}</div>
+              <div className={`stat-change ${s.negative ? 'negative' : ''}`}>{s.change}</div>
+            </div>
+          ))}
+        </div>
+      );
+
+      // ── chart component ──
+      function SalesChart() {
+        const canvasRef = useRef(null);
+        const chartRef = useRef(null);
+        useEffect(() => {
+          if (!canvasRef.current) return;
+          const ctx = canvasRef.current.getContext('2d');
+          if (chartRef.current) chartRef.current.destroy();
+          chartRef.current = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: ['Jul 22', 'Jul 23', 'Jul 24', 'Jul 25', 'Jul 26', 'Jul 27', 'Jul 28', 'Jul 29', 'Jul 30', 'Jul 31', 'Aug 1'],
+              datasets: [{
+                label: 'Revenue (USD)',
+                data: [12, 18, 24, 42, 68, 89, 128, 198, 249, 46, 42],
+                borderColor: '#0f4c5c',
+                backgroundColor: 'rgba(15,76,92,0.08)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 3,
+                pointBackgroundColor: '#0f4c5c',
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => `$${ctx.raw}` } }
+              },
+              scales: {
+                y: { beginAtZero: true, grid: { color: '#f1f4f8' }, ticks: { callback: (v) => '$' + v } },
+                x: { grid: { display: false } }
+              }
+            }
+          });
+          return () => { if (chartRef.current) chartRef.current.destroy(); };
+        }, []);
+        return h('canvas', { ref: canvasRef, style: { height: '180px', width: '100%' } });
+      }
+
+      // ── order table ──
+      const renderOrderTable = (list) => (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Product</th>
+                <th>Buyer</th>
+                <th>Amount</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th className="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length === 0 ? (
+                <tr><td colSpan="7" className="text-center py-8 text-slate-400 text-sm">No orders match.</td></tr>
+              ) : (
+                list.map(order => (
+                  <tr key={order.id}>
+                    <td className="font-medium text-xs text-slate-500">{order.id}</td>
+                    <td>
+                      <div className="text-sm font-medium">{order.product}</div>
+                      <div className="text-xs text-slate-400">{order.items} item{order.items > 1 ? 's' : ''} · {order.size || 'OS'}</div>
+                    </td>
+                    <td className="text-sm">{order.buyer}</td>
+                    <td className="font-semibold text-sm">{formatCurrency(order.amount)}</td>
+                    <td>
+                      <span className={`badge ${paymentBadge[order.payment] || 'badge-pending'}`}>
+                        {paymentLabel[order.payment] || 'Pending'}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`badge ${statusBadge[order.status] || 'badge-pending'}`}>
+                        {statusLabel[order.status] || order.status}
+                      </span>
+                    </td>
+                    <td className="text-right">
+                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                        {order.status === 'pending' && (
+                          <>
+                            <button className="btn-success btn-sm" onClick={() => acceptOrder(order.id)}>Accept</button>
+                            <button className="btn-danger btn-sm" onClick={() => declineOrder(order.id)}>Decline</button>
+                          </>
+                        )}
+                        {['accepted', 'preparing', 'shipped'].includes(order.status) && (
+                          <button className="btn-primary btn-sm" onClick={() => advanceStatus(order.id)}>
+                            {order.status === 'accepted' ? '→ Prepare' :
+                              order.status === 'preparing' ? '→ Ship' : '→ Deliver'}
+                          </button>
+                        )}
+                        <button className="btn-outline btn-sm" onClick={() => setSelectedOrder(order)}>Details</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      );
+
+      // ── order modal ──
+      const renderOrderModal = () => {
+        if (!selectedOrder) return null;
+        const o = selectedOrder;
+        const timeline = [
+          { label: 'Order Placed', done: true, time: o.placed },
+          { label: 'Payment Received', done: o.payment === 'received', time: o.payment === 'received' ? o.placed : null },
+          { label: 'Accepted', done: ['accepted', 'preparing', 'shipped', 'delivered'].includes(o.status), time: null },
+          { label: 'Preparing', done: ['preparing', 'shipped', 'delivered'].includes(o.status), time: null },
+          { label: 'Shipped', done: ['shipped', 'delivered'].includes(o.status), time: null },
+          { label: 'Delivered', done: o.status === 'delivered', time: null },
+        ];
+        return (
+          <div className="modal-overlay" onClick={() => setSelectedOrder(null)}>
+            <div className="modal-content relative" onClick={e => e.stopPropagation()}>
+              <button className="modal-close" onClick={() => setSelectedOrder(null)}>✕</button>
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h2 className="text-xl font-bold">{o.id}</h2>
+                  <p className="text-sm text-slate-500">{o.product} · {o.buyer}</p>
+                </div>
+                <span className={`badge ${statusBadge[o.status] || 'badge-pending'}`}>
+                  {statusLabel[o.status] || o.status}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 mb-4 text-sm">
+                <div><span className="text-slate-400">Amount</span><br /><span className="font-bold">{formatCurrency(o.amount)}</span></div>
+                <div><span className="text-slate-400">Payment</span><br /><span className={`badge ${paymentBadge[o.payment] || 'badge-pending'}`}>{paymentLabel[o.payment] || 'Pending'}</span></div>
+                <div><span className="text-slate-400">Shipping</span><br /><span>{o.shipping}</span></div>
+                <div><span className="text-slate-400">Placed</span><br /><span>{formatDate(o.placed)} at {formatTime(o.placed)}</span></div>
+              </div>
+              {o.tracking && <div className="text-sm mb-2"><span className="text-slate-400">Tracking:</span> <span className="font-mono">{o.tracking}</span></div>}
+              <div className="border-t pt-4">
+                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Order Timeline</div>
+                <div className="space-y-3">
+                  {timeline.map((t, i) => (
+                    <div key={i} className="flex items-start gap-3">
+                      <div className={`timeline-dot ${t.done ? 'completed' : ''}`} />
+                      <div>
+                        <div className={`text-sm ${t.done ? 'font-medium text-slate-700' : 'text-slate-400'}`}>{t.label}</div>
+                        {t.time && <div className="text-xs text-slate-400">{formatDate(t.time)} · {formatTime(t.time)}</div>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4 flex gap-2 flex-wrap">
+                {o.status === 'pending' && (
+                  <>
+                    <button className="btn-success" onClick={() => acceptOrder(o.id)}>Accept Order</button>
+                    <button className="btn-danger" onClick={() => declineOrder(o.id)}>Decline</button>
+                  </>
+                )}
+                {['accepted', 'preparing', 'shipped'].includes(o.status) && (
+                  <button className="btn-primary" onClick={() => advanceStatus(o.id)}>
+                    {o.status === 'accepted' ? 'Mark Preparing' :
+                      o.status === 'preparing' ? 'Mark Shipped' : 'Mark Delivered'}
+                  </button>
+                )}
+                {o.status === 'delivered' && <span className="text-sm text-slate-400">✓ Order complete</span>}
+                <button className="btn-outline btn-sm" onClick={() => { setSelectedOrder(null);
+                    setActiveView('messages'); }}>Contact Buyer</button>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // ── products ──
+      const renderProducts = () => {
+        const list = products;
+        return (
+          <div className="bg-white border rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold">Your Products ({list.length})</h3>
+              <button className="btn-primary btn-sm" onClick={() => { setEditingProduct(null);
+                  setShowAddProduct(true); }}>+ Add Product</button>
+            </div>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {list.map(p => (
+                <div key={p.id} className="border rounded-xl p-3 flex items-center gap-3 hover:shadow-card transition">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 grid place-items-center text-2xl">{p.image}</div>
+                  <div className="flex-1">
+                    <div className="text-sm font-medium">{p.name}</div>
+                    <div className="text-xs text-slate-400">{formatCurrency(p.price)} · {p.stock} in stock · {p.sales} sold</div>
+                    <span className={`text-[10px] font-semibold ${p.status === 'Active' ? 'text-emerald-600' : 'text-slate-400'}`}>{p.status}</span>
+                  </div>
+                  <div className="flex gap-1">
+                    <button className="btn-ghost text-xs" onClick={() => { setEditingProduct(p);
+                        setShowAddProduct(true); }}>✎</button>
+                    <button className="btn-ghost text-xs text-red-500" onClick={() => deleteProduct(p.id)}>✕</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {showAddProduct && (
+              <div className="mt-6 border-t pt-4">
+                <h4 className="font-semibold mb-3">{editingProduct ? 'Edit Product' : 'New Product'}</h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Name" defaultValue={editingProduct?.name || ''} ref={el => { if (el && editingProduct) el.value = editingProduct.name; }} id="prodName" />
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Price" type="number" defaultValue={editingProduct?.price || ''} ref={el => { if (el && editingProduct) el.value = editingProduct.price; }} id="prodPrice" />
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Stock" type="number" defaultValue={editingProduct?.stock || ''} ref={el => { if (el && editingProduct) el.value = editingProduct.stock; }} id="prodStock" />
+                  <select className="border rounded-lg px-3 py-2 text-sm" defaultValue={editingProduct?.status || 'Active'} id="prodStatus">
+                    <option>Active</option>
+                    <option>Draft</option>
+                  </select>
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Category" defaultValue={editingProduct?.category || ''} ref={el => { if (el && editingProduct) el.value = editingProduct.category; }} id="prodCat" />
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Image emoji (e.g. 👗)" defaultValue={editingProduct?.image || '📦'} ref={el => { if (el && editingProduct) el.value = editingProduct.image; }} id="prodImg" />
+                </div>
+                <div className="mt-3 flex gap-2">
+                  <button className="btn-primary btn-sm" onClick={() => {
+                      const name = document.getElementById('prodName').value;
+                      const price = parseFloat(document.getElementById('prodPrice').value);
+                      const stock = parseInt(document.getElementById('prodStock').value);
+                      const status = document.getElementById('prodStatus').value;
+                      const category = document.getElementById('prodCat').value;
+                      const image = document.getElementById('prodImg').value;
+                      if (!name || !price) return alert('Name and price required');
+                      saveProduct({ id: editingProduct?.id || null, name, price, stock, status, category, image });
+                    }}>Save</button>
+                  <button className="btn-outline btn-sm" onClick={() => { setShowAddProduct(false);
+                    setEditingProduct(null); }}>Cancel</button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      // ── messages ──
+      const renderMessages = () => {
+        const markRead = (id) => {
+          setNotifications(prev => prev.map(m => m.id === id ? { ...m, read: true } : m));
+        };
+        return (
+          <div className="bg-white border rounded-2xl p-6">
+            <h3 className="text-lg font-bold mb-4">Messages</h3>
+            <div className="space-y-2">
+              {notifications.length === 0 && <p className="text-sm text-slate-400">No messages.</p>}
+              {notifications.map(m => (
+                <div key={m.id} className={`border-b last:border-0 py-3 ${!m.read ? 'bg-primary/5 rounded-lg px-2' : ''}`} onClick={() => markRead(m.id)}>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="text-sm font-semibold">{m.from} · {m.subject}</div>
+                      <div className="text-xs text-slate-400">{formatDate(m.date)}</div>
+                    </div>
+                    {!m.read && <span className="notif-dot" />}
+                  </div>
+                  <p className="text-sm text-slate-500 mt-1">{m.preview}</p>
+                  <button className="btn-ghost text-xs mt-1" onClick={() => setReplyTo(m)}>Reply</button>
+                </div>
+              ))}
+            </div>
+            {replyTo && (
+              <div className="mt-4 border-t pt-4">
+                <div className="text-sm font-semibold">Reply to {replyTo.from}</div>
+                <textarea className="w-full border rounded-lg px-3 py-2 text-sm mt-2" rows="2" placeholder="Write your reply..." />
+                <div className="mt-2 flex gap-2">
+                  <button className="btn-primary btn-sm" onClick={() => { alert('Reply sent (mock)');
+                      setReplyTo(null); }}>Send</button>
+                  <button className="btn-outline btn-sm" onClick={() => setReplyTo(null)}>Cancel</button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      // ── reviews ──
+      const renderReviews = () => (
+        <div className="bg-white border rounded-2xl p-6">
+          <h3 className="text-lg font-bold mb-4">Reviews ({REVIEWS.length})</h3>
+          <div className="space-y-4">
+            {REVIEWS.map(r => (
+              <div key={r.id} className="border-b last:border-0 pb-4">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-sm">{r.buyer}</span>
+                  <span className="text-xs text-slate-400">{formatDate(r.date)}</span>
+                  <span className="ml-auto text-sm">⭐ {r.rating}</span>
+                </div>
+                <p className="text-sm text-slate-600">{r.comment}</p>
+                <div className="text-xs text-slate-400 mt-1">on {r.product}</div>
+                <button className="btn-ghost text-xs">Reply to review</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+      // ── marketing ──
+      const renderMarketing = () => (
+        <div className="space-y-4">
+          {/* Coupons */}
+          <div className="bg-white border rounded-2xl p-6">
+            <h3 className="text-lg font-bold mb-3">Coupons & Discount Codes</h3>
+            <div className="space-y-2">
+              {coupons.map(c => (
+                <div key={c.id} className="flex items-center justify-between border-b last:border-0 py-2">
+                  <div>
+                    <span className="font-mono text-sm font-bold">{c.code}</span>
+                    <span className="ml-2 text-xs text-slate-400">{c.discount} · {c.usage}/{c.limit} used</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`badge ${c.active ? 'badge-payment-received' : 'badge-pending'}`}>{c.active ? 'Active' : 'Inactive'}</span>
+                    <button className="btn-ghost text-xs" onClick={() => toggleCoupon(c.id)}>Toggle</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button className="btn-primary btn-sm mt-3">+ Create Coupon</button>
+          </div>
+
+          {/* Flash Sales */}
+          <div className="bg-white border rounded-2xl p-6">
+            <h3 className="text-lg font-bold mb-3">Flash Sales</h3>
+            <div className="space-y-2">
+              {flashSales.map(f => (
+                <div key={f.id} className="flex items-center justify-between border-b last:border-0 py-2">
+                  <div>
+                    <span className="text-sm font-medium">{f.product}</span>
+                    <span className="ml-2 text-xs text-slate-400">{f.discount} · {formatDate(f.start)} - {formatDate(f.end)}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`badge ${f.active ? 'badge-payment-received' : 'badge-pending'}`}>{f.active ? 'Active' : 'Inactive'}</span>
+                    <button className="btn-ghost text-xs" onClick={() => toggleFlashSale(f.id)}>Toggle</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button className="btn-primary btn-sm mt-3">+ Schedule Flash Sale</button>
+          </div>
+
+          {/* Referral Program */}
+          <div className="bg-white border rounded-2xl p-6">
+            <h3 className="text-lg font-bold mb-3">Referral Program</h3>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Enable referral links for your store</span>
+              <div className={`toggle ${marketingToggles.referralProgram ? 'active' : ''}`} onClick={() => toggleMarketing('referralProgram')} />
+            </div>
+            <p className="text-xs text-slate-400 mt-2">Your referral link: <span className="font-mono">quick.sale/ref/nora_123</span></p>
+          </div>
+
+          {/* Email Campaigns */}
+          <div className="bg-white border rounded-2xl p-6">
+            <h3 className="text-lg font-bold mb-3">Email Campaigns</h3>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Enable automated email campaigns for your buyers</span>
+              <div className={`toggle ${marketingToggles.emailCampaigns ? 'active' : ''}`} onClick={() => toggleMarketing('emailCampaigns')} />
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button className="btn-outline btn-sm">Create Campaign</button>
+              <button className="btn-outline btn-sm">View Analytics</button>
+            </div>
+          </div>
+
+          {/* Facebook Pixel */}
+          <div className="bg-white border rounded-2xl p-6">
+            <h3 className="text-lg font-bold mb-3">Facebook Pixel</h3>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Track conversions on Facebook Ads</span>
+              <div className={`toggle ${marketingToggles.facebookPixel ? 'active' : ''}`} onClick={() => toggleMarketing('facebookPixel')} />
+            </div>
+            <div className="mt-2">
+              <input className="w-full max-w-xs border rounded-lg px-3 py-2 text-sm" placeholder="Enter Pixel ID" disabled={!marketingToggles.facebookPixel} />
+            </div>
+          </div>
+
+          {/* TikTok Pixel */}
+          <div className="bg-white border rounded-2xl p-6">
+            <h3 className="text-lg font-bold mb-3">TikTok Pixel</h3>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Track conversions on TikTok Ads</span>
+              <div className={`toggle ${marketingToggles.tiktokPixel ? 'active' : ''}`} onClick={() => toggleMarketing('tiktokPixel')} />
+            </div>
+            <div className="mt-2">
+              <input className="w-full max-w-xs border rounded-lg px-3 py-2 text-sm" placeholder="Enter Pixel ID" disabled={!marketingToggles.tiktokPixel} />
+            </div>
+          </div>
+        </div>
+      );
+
+      // ── customers ──
+      const renderCustomers = () => (
+        <div className="bg-white border rounded-2xl p-6">
+          <h3 className="text-lg font-bold mb-4">Customer Management</h3>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Orders</th>
+                  <th>Total Spent</th>
+                  <th>Last Order</th>
+                  <th>Status</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customers.map(c => (
+                  <tr key={c.id} className={c.blacklisted ? 'opacity-60' : ''}>
+                    <td className="font-medium text-sm">{c.name}</td>
+                    <td>{c.orders}</td>
+                    <td>{formatCurrency(c.totalSpent)}</td>
+                    <td>{formatDate(c.lastOrder)}</td>
+                    <td>
+                      {c.blacklisted ? (
+                        <span className="badge badge-blacklist">Blacklisted</span>
+                      ) : c.vip ? (
+                        <span className="badge badge-vip">⭐ VIP</span>
+                      ) : (
+                        <span className="badge badge-payment-sent">Regular</span>
+                      )}
+                    </td>
+                    <td className="text-right">
+                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                        <button className="btn-ghost text-xs" onClick={() => toggleVip(c.id)}>
+                          {c.vip ? 'Remove VIP' : 'Make VIP'}
+                        </button>
+                        <button className="btn-ghost text-xs text-red-500" onClick={() => toggleBlacklist(c.id)}>
+                          {c.blacklisted ? 'Unblock' : 'Block'}
+                        </button>
+                        <button className="btn-ghost text-xs">View History</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-4 text-sm text-slate-400">
+            {customers.filter(c => c.vip).length} VIP customers · {customers.filter(c => c.blacklisted).length} blacklisted
+          </div>
+        </div>
+      );
+
+      // ── payments ──
+      const renderPayments = () => {
+        const paid = orders.filter(o => o.payment === 'received');
+        const pendingPay = orders.filter(o => o.payment === 'sent');
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="stat-card"><div className="stat-label">Payments Received</div><div className="stat-value">{paid.length}</div><div className="text-xs text-slate-400">{formatCurrency(paid.reduce((s, o) => s + o.amount, 0))} total</div></div>
+              <div className="stat-card"><div className="stat-label">Pending Verification</div><div className="stat-value">{pendingPay.length}</div><div className="text-xs text-slate-400">Awaiting bank confirmation</div></div>
+            </div>
+            <div className="bg-white border rounded-2xl p-4">
+              <h4 className="text-sm font-semibold mb-3">Payout History</h4>
+              <div className="space-y-2">
+                {PAYOUTS.map(p => (
+                  <div key={p.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
+                    <div><span className="text-sm font-medium">{p.id}</span><span className="text-xs text-slate-400 ml-2">{formatDate(p.date)}</span></div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm">{p.method}</span>
+                      <span className="text-sm font-semibold">{formatCurrency(p.amount)}</span>
+                      <span className={`badge ${p.status === 'Completed' ? 'badge-payment-received' : 'badge-payment-sent'}`}>{p.status}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // ── subscription ──
+      const renderSubscription = () => {
+        const current = SELLER.plan;
+        return (
+          <div className="bg-white border rounded-2xl p-6">
+            <h3 className="text-lg font-bold mb-1">Subscription Plan</h3>
+            <p className="text-sm text-slate-400 mb-4">Upgrade to unlock more orders, team members, and the internal Market Store.</p>
+            <div className="grid md:grid-cols-4 gap-3">
+              {Object.entries(PLAN_FEATURES).map(([key, p]) => (
+                <div key={key} className={`border rounded-xl p-4 transition-all ${current === key ? 'border-primary bg-primary/5 shadow-card' : 'border-gray-100'}`}>
+                  <div className="font-bold text-sm">{p.label}</div>
+                  <div className="text-xl font-bold mt-1">{typeof p.price === 'number' ? `$${p.price}` : p.price}<span className="text-xs font-normal text-slate-400">/mo</span></div>
+                  <ul className="text-xs space-y-1 mt-3 text-slate-500">
+                    <li>📦 {p.orders} orders/mo</li>
+                    <li>👥 {p.team === '∞' ? 'Unlimited' : `${p.team}`} team</li>
+                    <li>{p.marketAccess ? '✅ Market Store access' : '❌ No market access'}</li>
+                  </ul>
+                  {current === key ? (
+                    <div className="mt-3 text-xs font-semibold text-primary">✓ Current plan</div>
+                  ) : (
+                    <button className="mt-3 w-full btn-primary btn-sm" onClick={() => alert(`Switch to ${p.label}?`)}>Upgrade</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      };
+
+      // ── settings ──
+      const renderSettings = () => (
+        <div className="bg-white border rounded-2xl p-6 space-y-4">
+          <h3 className="text-lg font-bold">Seller Settings</h3>
+          <div className="grid md:grid-cols-2 gap-3">
+            <div><label className="text-xs text-slate-400">Store name</label><input className="w-full border rounded-lg px-3 py-2 text-sm" defaultValue={SELLER.storeName} /></div>
+            <div><label className="text-xs text-slate-400">Email</label><input className="w-full border rounded-lg px-3 py-2 text-sm" defaultValue="nora@atelier.co" /></div>
+            <div><label className="text-xs text-slate-400">Bio</label><textarea className="w-full border rounded-lg px-3 py-2 text-sm" rows="2">Slow-made linen & ceramics from Lisbon studio.</textarea></div>
+            <div><label className="text-xs text-slate-400">Payment bank account</label><input className="w-full border rounded-lg px-3 py-2 text-sm" defaultValue="****7890 · GTBank" /></div>
+          </div>
+          <button className="btn-primary">Save Changes</button>
+        </div>
+      );
+
+      // ─── dashboard view ──────────────────────────────────────────────
+      const renderDashboard = () => (
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="text-xl font-bold">Dashboard</h2>
+            <button className="btn-outline btn-sm" onClick={() => setActiveView('orders')}>View all orders →</button>
+          </div>
+          <p className="text-sm text-slate-400 mb-4">Welcome back, {SELLER.name} · {SELLER.plan} plan</p>
+          {renderStats()}
+          <div className="grid md:grid-cols-2 gap-4 mt-4">
+            <div className="bg-white border rounded-2xl p-4">
+              <div className="text-sm font-semibold mb-2">Sales (last 11 days)</div>
+              <SalesChart />
+            </div>
+            <div className="bg-white border rounded-2xl p-4">
+              <div className="text-sm font-semibold mb-2">Recent Activity</div>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between"><span>Order QK-1001 pending</span><span className="text-xs text-slate-400">2h ago</span></div>
+                <div className="flex justify-between"><span>New review from Sophia L.</span><span className="text-xs text-slate-400">5h ago</span></div>
+                <div className="flex justify-between"><span>Payout $342.50 processed</span><span className="text-xs text-slate-400">1d ago</span></div>
+                <div className="flex justify-between"><span>Product "Silk Scarf" went live</span><span className="text-xs text-slate-400">2d ago</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
+      // ─── main render ──────────────────────────────────────────────────
+      return h('div', { className: 'min-h-screen flex flex-col' },
+        // header
+        h('header', { className: 'bg-white border-b sticky top-0 z-30 px-4 md:px-8 h-16 flex items-center justify-between' },
+          h('div', { className: 'flex items-center gap-4' },
+            h('div', { className: 'flex items-center gap-2' },
+              h('div', { className: 'w-8 h-8 rounded-xl bg-primary text-white grid place-items-center font-bold text-sm' }, 'Q'),
+              h('span', { className: 'font-bold text-sm tracking-tight' }, 'QuickSale'),
+              h('span', { className: 'text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold' }, 'SELLER')
+            ),
+            h('span', { className: 'text-sm text-slate-400 hidden sm:inline' }, '/', ' ', activeView.charAt(0).toUpperCase() + activeView.slice(1))
+          ),
+          h('div', { className: 'flex items-center gap-3' },
+            // notification bell
+            h('div', { className: 'relative', onClick: () => setShowNotifDropdown(!showNotifDropdown) },
+              h('button', { className: 'text-xl relative' }, '🔔', unreadCount > 0 && h('span', { className: 'absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[9px] rounded-full grid place-items-center' }, unreadCount)),
+              showNotifDropdown && h('div', { className: 'absolute right-0 top-full mt-2 w-72 bg-white border rounded-xl shadow-hover p-3 max-h-64 overflow-auto' },
+                notifications.length === 0 ? h('p', { className: 'text-sm text-slate-400' }, 'No notifications') :
+                notifications.slice(0, 5).map(n => h('div', { key: n.id, className: `py-2 border-b last:border-0 ${!n.read ? 'bg-primary/5 rounded px-2' : ''}` },
+                  h('div', { className: 'text-xs font-medium' }, n.subject),
+                  h('div', { className: 'text-xs text-slate-400' }, n.preview)
+                ))
+              )
+            ),
+            h('div', { className: 'w-8 h-8 rounded-full bg-gradient-to-br from-teal-700 to-cyan-700 text-white grid place-items-center font-bold text-xs' }, SELLER.initial)
+          )
+        ),
+        // body
+        h('div', { className: 'flex flex-1 px-4 md:px-8 py-6 gap-6' },
+          renderSidebar(),
+          h('main', { className: 'flex-1 min-w-0' },
+            activeView === 'dashboard' && renderDashboard(),
+            activeView === 'orders' && h('div', null,
+              h('div', { className: 'flex flex-wrap items-center justify-between gap-3 mb-4' },
+                h('h2', { className: 'text-xl font-bold' }, 'Orders'),
+                h('div', { className: 'flex gap-2 flex-wrap' },
+                  ['all', 'pending', 'accepted', 'preparing', 'shipped', 'delivered', 'declined'].map(s => (
+                    <button key={s} className={`text-sm px-3 py-1 rounded-full border ${filterStatus === s ? 'bg-primary text-white border-primary' : 'bg-white text-slate-500 border-gray-200'}`} onClick={() => setFilterStatus(s)}>
+                      {s === 'all' ? 'All' : statusLabel[s] || s}
+                    </button>
+                  ))
+                )
+              ),
+              h('div', { className: 'mb-4' },
+                h('input', { type: 'text', placeholder: 'Search by order, buyer, or product...', className: 'w-full max-w-sm border rounded-lg px-3 py-2 text-sm', value: searchTerm, onChange: (e) => setSearchTerm(e.target.value) })
+              ),
+              h('div', { className: 'bg-white border rounded-2xl overflow-hidden' }, renderOrderTable(filteredOrders))
+            ),
+            activeView === 'payments' && h('div', null, h('h2', { className: 'text-xl font-bold mb-4' }, 'Payments'), renderPayments()),
+            activeView === 'products' && h('div', null, h('h2', { className: 'text-xl font-bold mb-4' }, 'Products'), renderProducts()),
+            activeView === 'messages' && h('div', null, h('h2', { className: 'text-xl font-bold mb-4' }, 'Messages'), renderMessages()),
+            activeView === 'reviews' && h('div', null, h('h2', { className: 'text-xl font-bold mb-4' }, 'Reviews'), renderReviews()),
+            activeView === 'marketing' && h('div', null, h('h2', { className: 'text-xl font-bold mb-4' }, 'Marketing'), renderMarketing()),
+            activeView === 'customers' && h('div', null, h('h2', { className: 'text-xl font-bold mb-4' }, 'Customer Management'), renderCustomers()),
+            activeView === 'subscription' && h('div', null, h('h2', { className: 'text-xl font-bold mb-4' }, 'Subscription'), renderSubscription()),
+            activeView === 'settings' && h('div', null, h('h2', { className: 'text-xl font-bold mb-4' }, 'Settings'), renderSettings())
+          )
+        ),
+        renderOrderModal(),
+        // mobile bottom nav
+        h('div', { className: 'md:hidden fixed bottom-0 inset-x-0 bg-white border-t flex justify-around py-2 z-30' },
+          ['dashboard', 'orders', 'payments', 'products', 'messages'].map(v => (
+            <button key={v} className={`text-xs flex flex-col items-center gap-0.5 ${activeView === v ? 'text-primary font-semibold' : 'text-slate-400'}`} onClick={() => setActiveView(v)}>
+              <span className="text-lg">{v === 'dashboard' ? '📊' : v === 'orders' ? '📦' : v === 'payments' ? '💳' : v === 'products' ? '🏷️' : '✉️'}</span>
+              {v.charAt(0).toUpperCase() + v.slice(1)}
+            </button>
+          ))
+        )
+      );
+    }
+
+    // ─── mount ──────────────────────────────────────────────────────────
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(SellerDashboard));
+  </script>
+</body>
+</html>
